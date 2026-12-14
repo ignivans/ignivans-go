@@ -72,7 +72,7 @@ body.trip{background:linear-gradient(#0006,#0008),linear-gradient(var(--s1,#141a
 .train{animation:train 16s linear infinite}@keyframes train{from{transform:translateX(-260px)}to{transform:translateX(1000px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style></head><body>
-<div id="gate" style="position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;color:#fff;background:linear-gradient(#070a24,#2b2760 60%,#b4587a)"><h2 style="font-size:44px">Tripline</h2><p>Masuk dengan akun Google yang diizinkan.</p><div id="gbtn"></div><p id="gmsg" role="status"></p></div>
+<div id="gate" style="position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;color:#fff;background:linear-gradient(#070a24,#2b2760 60%,#b4587a)"><h2 style="font-size:44px">Ignivans Go</h2><p>Masuk dengan akun Google yang diizinkan.</p><div id="gbtn"></div><p id="gmsg" role="status"></p></div>
 <div class="wall" id="wall"><div class="scene" aria-hidden="true"><i class="aur"></i><i class="aur"></i><i class="moon"></i><i class="lan" style="left:8%"></i><i class="lan" style="left:31%;animation-delay:-6s;scale:.7"></i><i class="lan" style="left:68%;animation-delay:-11s"></i><i class="lan" style="left:90%;animation-delay:-3s;scale:.6"></i>
 <svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice"><path fill="#4a3a78" d="M0 230L170 150L300 60L322 70L345 62L470 165L600 120L800 210V300H0Z"/><g fill="#fff3"><circle cx="326" cy="45" r="13"/><circle cx="342" cy="28" r="17"/><circle cx="368" cy="15" r="21"/></g><path fill="#221e4a" d="M0 260V205h40v20h30v-35l35-20 35 20v45h50v-25h45v30h60v-15h50v20h120v-30h40v-22l30-18 30 18v50h55v-40h40v25h50v-35h40v30h50v70H0Z"/><path stroke="#ffd166" stroke-width="5" stroke-dasharray="5 19" d="M10 232H250M480 228H790M30 247H200M560 248H760"/><path fill="#f4ead2" d="M378 260V240h8v-22h6l4-92-6-6h8l2-30 2 30h8l-6 6 4 92h6v22h8v20Z"/><circle cx="400" cy="88" r="5" fill="#ffd166"/><path fill="#0e0c26" d="M0 262H800V300H0Z"/><g class="train"><path fill="#e8553e" d="M0 250h62v22H0zM68 250h62v22H68zM136 250h48q22 4 26 22h-74z"/><path stroke="#ffe9a8" stroke-width="8" stroke-dasharray="10 6" d="M6 258H178"/></g><path stroke="#8884" stroke-width="3" d="M0 275H800"/></svg></div><div class="wrap"><h1>Mau jalan<br>ke mana?</h1><p>Pilih itinerary, lalu kita berangkat.</p><button class="btn" id="logout">Keluar</button><div class="grid" id="grid"></div></div></div>
 <main class="app" id="app" hidden>
@@ -137,12 +137,17 @@ function login(){if(!window.google)return setTimeout(login,200);
    token=r.token;try{localStorage.setItem(KEY+'-token',token)}catch(e){}$('gmsg').textContent='Memuat data…';sync()}
   catch(e){$('gmsg').textContent='Gagal menghubungi server.'}}});
  google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill'})}
+function crew(t){const n=[...(t.names||[])];while(n.length<t.people)n.push('Orang '+(n.length+1));return n.slice(0,t.people)}
 function money(){const t=T(),paid=t.items.filter(x=>x.by&&x.act>0),sum=paid.reduce((s,x)=>s+ +x.act,0),who={};paid.forEach(x=>who[x.by]=(who[x.by]||0)+ +x.act);
- const n=t.names||['Orang 1','Orang 2'],a=who[n[0]]||0,b=who[n[1]]||0,d=Math.abs(a-b)/2;
- $('money').innerHTML=sum?`<p><b>Terpakai ${rp(sum)}</b><br>${Object.entries(who).map(([k,v])=>esc(k)+' bayar '+rp(v)).join(', ')}${t.people===2&&d?`<br>💸 ${esc(a>b?n[1]:n[0])} ganti ${rp(d)} ke ${esc(a>b?n[0]:n[1])}`:''}</p>`:'<p class="mut">Belum ada pengeluaran dicatat.</p>'}
-function spend(i){const t=T(),x=t.items[i],n=t.names||['Orang 1','Orang 2'];
- dialog(field('act','Biaya asli (Rp), isi 0 untuk menghapus',x.act||x.b||'','number')+field('n0','Nama orang pertama',n[0])+field('n1','Nama orang kedua',n[1])+'<label for="by">Dibayar oleh</label><select id="by"><option value="0">Orang pertama</option><option value="1">Orang kedua</option></select>',()=>{const m=[$('n0').value.trim()||n[0],$('n1').value.trim()||n[1]];t.items.forEach(y=>{const k=n.indexOf(y.by);if(k>=0)y.by=m[k]});t.names=m;x.act=+$('act').value||0;x.by=m[+$('by').value]});
- $('by').value=x.by===n[1]?'1':'0'}
+ const all=[...new Set([...crew(t),...Object.keys(who)])],bal=all.map(n=>[n,Math.round((who[n]||0)-sum/all.length)]);
+ const owe=bal.filter(v=>v[1]<0).map(v=>[v[0],-v[1]]),get=bal.filter(v=>v[1]>0),tf=[];
+ for(let i=0,j=0;i<owe.length&&j<get.length;){const v=Math.min(owe[i][1],get[j][1]);if(v>=1)tf.push(`💸 ${esc(owe[i][0])} ganti ${rp(v)} ke ${esc(get[j][0])}`);owe[i][1]-=v;get[j][1]-=v;if(owe[i][1]<1)i++;if(get[j][1]<1)j++}
+ $('money').innerHTML=sum?`<p><b>Terpakai ${rp(sum)}</b><br>${Object.entries(who).map(([k,v])=>esc(k)+' bayar '+rp(v)).join(', ')}${tf.length?'<br>'+tf.join('<br>'):''}</p>`:'<p class="mut">Belum ada pengeluaran dicatat.</p>'}
+function spend(i){const t=T(),x=t.items[i],n=crew(t);if(x.by&&!n.includes(x.by))n.push(x.by);
+ dialog(field('act','Biaya asli (Rp), isi 0 untuk menghapus',x.act||x.b||'','number')+n.map((v,k)=>field('n'+k,'Nama orang ke-'+(k+1),v)).join('')+'<label for="by">Dibayar oleh (dibagi rata ke semua)</label><select id="by">'+n.map((v,k)=>`<option value="${k}">${esc(v)}</option>`).join('')+'</select>',()=>{const m=n.map((v,k)=>$('n'+k).value.trim()||v);
+  if(new Set(m).size<m.length){toast('Nama peserta tidak boleh sama');return false}
+  t.items.forEach(y=>{const k=n.indexOf(y.by);if(k>=0)y.by=m[k]});t.names=m;x.act=+$('act').value||0;x.by=m[+$('by').value]});
+ $('by').value=Math.max(0,n.indexOf(x.by))}
 function recap(){const t=T(),d=$('dlg'),done=t.items.filter(x=>x.done),places=done.flatMap(x=>(x.m||[]).map(m=>m[0])),paid=t.items.filter(x=>x.act>0&&x.by),big=[...paid].sort((a,b)=>b.act-a.act)[0];
  const P=[`<div class="big">${esc(t.name)}</div><div>${done.length} dari ${t.items.length} agenda kejadian</div><div style="font-size:30px">${done.map(x=>ic(x.a)).join(' ')}</div>`,`<div>Tempat yang disinggahi</div><div class="big">${places.length}</div><div>${places.map(esc).join('<br>')||'Belum ada, ayo jalan!'}</div>`,`<div>Total jajan</div><div class="big">${rp(paid.reduce((s,x)=>s+ +x.act,0))}</div><div>${big?'Paling besar: '+esc(big.a):'Catat lewat tombol 💸'}</div>`,`<div class="big">💛</div><div>${esc(t.msg||'Sampai ketemu di perjalanan berikutnya!')}</div>`];
  let k=0;const show=()=>{d.innerHTML=`<div class="sl">${P[k]}</div><div class="row"><button class="btn on" id="nx">${k<3?'Lanjut':'Ulangi'}</button>${k===3?'<button class="btn" id="ms">Ubah pesan</button>':''}<button class="btn" id="cl">Tutup</button></div>`;
@@ -150,7 +155,7 @@ function recap(){const t=T(),d=$('dlg'),done=t.items.filter(x=>x.done),places=do
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
 const day=d=>new Date(d+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
-const toast=m=>{const t=$('toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2000)};
+const toast=m=>{const er=$('err');if($('dlg').open&&er){er.textContent=m;return}const t=$('toast');t.textContent=m;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,2000)};
 const SKY=[[0,'#070a24','#232a5c'],[4,'#141a45','#4b3f78'],[5.5,'#4a4a8f','#f49a7a'],[8,'#3d8fd6','#a9d8ee'],[12,'#1f7ad1','#7cc4ec'],[15.5,'#3b7fc4','#f3cf8e'],[17.6,'#6a3f86','#f4784f'],[19,'#1c1d4e','#6b4274'],[24,'#070a24','#232a5c']];
 const mix=(a,b,p)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.substr(i,2),16)*(1-p)+parseInt(b.substr(i,2),16)*p).toString(16).padStart(2,'0')).join('');
 function sky(){money();const x=T().items[sel];$('range').value=sel;
@@ -170,10 +175,12 @@ function countdown(){const f=T().items[0];if(!f)return $('count').textContent=''
  $('count').textContent=s>0?`Mulai ${Math.floor(s/86400)} hari ${Math.floor(s/3600)%24} jam ${Math.floor(s/60)%60} menit ${Math.floor(s%60)} detik lagi`:now<at(l,l.e||l.s)?'Perjalanan sedang berlangsung':'Perjalanan sudah selesai'}
 function render(){const t=T();t.items.sort((a,b)=>(a.d+a.s).localeCompare(b.d+b.s));
  sel=Math.max(0,Math.min(sel,t.items.length-1));let prev='';
+ const min=h=>+h.slice(0,2)*60+ +h.slice(3,5),dur=x=>{const m=min(x.e)-min(x.s);return m>0?` (${m>=60?Math.floor(m/60)+' jam ':''}${m%60?m%60+' menit':''})`:''};
+ const clash=t.items.map((x,i)=>t.items.slice(0,i).find(y=>y.d===x.d&&y.e&&x.s<y.e));
  $('tname').textContent=t.name;wall();
  $('list').innerHTML=t.items.map((x,i)=>{const h=x.d!==prev?`<h2 class="day">${day(prev=x.d)}</h2>`:'';
   return h+`<article class="it ${x.done?'done':''}" data-i="${i}"><time>${esc(x.s)}<span aria-hidden="true">${ic(x.a)}</span></time><div class="card" tabindex="0">
-  <div class="t">${esc(x.a)}</div><div class="mut">${x.e?'sampai '+esc(x.e):''}${x.b?(x.e?', ':'')+rp(x.b):''}</div>${x.n?`<div class="mut">${esc(x.n)}</div>`:''}
+  <div class="t">${esc(x.a)}</div><div class="mut">${x.e?'sampai '+esc(x.e)+dur(x):''}${x.b?(x.e?', ':'')+rp(x.b):''}</div>${x.n?`<div class="mut">${esc(x.n)}</div>`:''}${clash[i]?`<div>⚠️ Bentrok dengan ${esc(clash[i].s)} ${esc(clash[i].a)}</div>`:''}
   ${x.o?`<div class="row">${x.o.map((o,k)=>`<button class="btn ${x.pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(o[0])} ${o[1]/1000}k</button>`).join('')}<button class="btn" data-a="spin">🎲 Bingung? Acak</button></div>`:''}
   <div class="row">${(x.m||[]).filter(m=>/^https?:/.test(m[1])).map(m=>`<a class="btn" target="_blank" rel="noopener" href="${esc(m[1])}">📍 ${esc(m[0])}</a>`).join('')}
   <button class="btn" data-a="done">${x.done?'✓ Selesai':'Tandai selesai'}</button><button class="btn" data-a="spend">💸 ${x.act>0?rp(x.act):'Catat'}</button><button class="btn" data-a="edit">Ubah</button></div></div></article>`}).join('')||'<p class="mut">Belum ada jadwal. Tekan “Tambah jadwal”.</p>';
@@ -203,12 +210,13 @@ $('play').onclick=()=>{if(timer)return stop();$('play').textContent='❚❚ Jeda
 $('range').oninput=e=>{stop();go(+e.target.value,1)};
 addEventListener('scroll',()=>{if($('app').hidden||timer||Date.now()<lock)return;const line=innerWidth<860?$('sky').getBoundingClientRect().bottom+40:innerHeight*.4;
  const els=[...document.querySelectorAll('.it')];let n=els.findIndex(e=>e.getBoundingClientRect().bottom>line);if(n>=0&&n!==sel){sel=n;sky()}},{passive:true});
-function dialog(html,ok){const d=$('dlg');d.innerHTML=html+'<div class="row"><button class="btn on" id="ok">Simpan</button><button class="btn" id="no">Batal</button></div>';
+function dialog(html,ok){const d=$('dlg');d.innerHTML=html+'<p id="err" role="alert"></p><div class="row"><button class="btn on" id="ok">Simpan</button><button class="btn" id="no">Batal</button></div>';
  $('no').onclick=()=>d.close();$('ok').onclick=()=>{if(ok()!==false){d.close();render()}};d.showModal()}
 const field=(id,l,v='',type='text')=>`<label for="${id}">${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`;
 function edit(i){const x=i==null?{d:T().items.at(-1)?.d||'2026-12-25',s:'',e:'',a:'',n:'',b:0,m:[]}:T().items[i];
  dialog(field('d','Tanggal',x.d,'date')+field('s','Mulai',x.s,'time')+field('e','Selesai',x.e,'time')+field('a','Kegiatan',x.a)+field('n','Keterangan',x.n)+field('b','Budget (Rp)',x.b,'number')+field('u','Link Maps',x.m?.[0]?.[1],'url')+(i!=null?'<div class="row"><button class="btn" id="del">Hapus jadwal</button></div>':''),()=>{
   if(!$('a').value.trim()||!$('s').value||!$('d').value){toast('Isi tanggal, jam mulai, dan kegiatan');return false}
+  if($('e').value&&$('e').value<=$('s').value){toast('Jam selesai harus setelah jam mulai');return false}
   const u=$('u').value.trim(),m=(x.m||[]).slice();if(u)m[0]=[m[0]?.[0]||'Maps',u];else m.shift();
   const y={...x,d:$('d').value,s:$('s').value,e:$('e').value,a:$('a').value.trim(),n:$('n').value,b:+$('b').value||0,m};
   if(i==null)T().items.push(y);else T().items[i]=y});
