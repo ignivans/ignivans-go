@@ -84,13 +84,13 @@ body.trip{background:linear-gradient(#0006,#0008),linear-gradient(var(--s1,#141a
  </div>
  <div class="sum"><div class="mut">Total budget</div><div class="big" id="total"></div>
   <div id="per"></div><div class="bar"><i id="prog"></i></div><div class="mut" id="progt"></div>
-  <div id="money"></div><div class="mut" id="sync">Tersimpan di perangkat ini</div>
+  <div id="money"></div><div class="mut" id="queue" role="status"></div><div class="mut" id="sync">Tersimpan di perangkat ini</div>
   <div class="row"><button class="btn" data-a="minus" aria-label="Kurangi orang">−</button><b id="ppl"></b><button class="btn" data-a="plus" aria-label="Tambah orang">+</button></div>
  </div>
 </section>
 <section>
  <div class="head"><button class="btn" data-a="home">← Semua trip</button><b class="big" id="tname"></b><button class="btn" data-a="rename">Atur trip</button></div>
- <div class="head"><button class="btn on" data-a="go">🚀 Mode jalan</button><button class="btn" data-a="add">Tambah jadwal</button><button class="btn" data-a="recap">✨ Kenangan</button><button class="btn" data-a="share">Salin rundown</button><button class="btn" data-a="backup">Cadangan</button></div>
+ <div class="head"><button class="btn on" data-a="go">🚀 Mode jalan</button><button class="btn" data-a="add">Tambah jadwal</button><button class="btn" data-a="recap">✨ Kenangan</button><button class="btn" data-a="share">Salin rundown</button><button class="btn" data-a="check">✅ Checklist</button><button class="btn" data-a="backup">Cadangan</button></div>
  <div id="list"></div>
 </section>
 </main>
@@ -115,8 +115,8 @@ try{base=JSON.parse(localStorage.getItem(KEY+'-base'))||{};token=localStorage.ge
 const status=m=>$('sync').textContent=m;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const arr=v=>typeof v==='string'?JSON.parse(v||'null'):v??null;
-const nt=t=>({name:String(t.name),people:+t.people||1,names:arr(t.names),msg:String(t.msg||'')});
-const ni=(x,trip)=>({trip,d:String(x.d),s:String(x.s),e:String(x.e||''),a:String(x.a),n:String(x.n||''),b:+x.b||0,m:arr(x.m)||[],o:arr(x.o),pick:x.pick===''||x.pick==null?null:+x.pick,done:String(x.done).toLowerCase()==='true',act:+x.act||0,by:String(x.by||'')});
+const nt=t=>({name:String(t.name),people:+t.people||1,names:arr(t.names),msg:String(t.msg||''),chk:arr(t.chk)});
+const ni=(x,trip)=>({trip,d:String(x.d),s:String(x.s),e:String(x.e||''),a:String(x.a),n:String(x.n||''),b:+x.b||0,m:arr(x.m)||[],o:arr(x.o),pick:x.pick===''||x.pick==null?null:+x.pick,done:String(x.done).toLowerCase()==='true',act:+x.act||0,by:String(x.by||''),k:String(x.k)==='true'});
 function flat(){const f={};S.trips.forEach(t=>{t.id=t.id||uid();f['t:'+t.id]=nt(t);t.items.forEach(x=>{x.id=x.id||uid();f['i:'+x.id]=ni(x,t.id)})});return f}
 const diff=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>JSON.stringify(a[k])!==JSON.stringify(b[k])).map(k=>[k,b[k]||null]);
 const patch=(f,ops)=>{const r={...f};ops.forEach(([k,v])=>v?r[k]=v:delete r[k]);return r};
@@ -192,12 +192,12 @@ function render(){const t=T();t.items.sort((a,b)=>(a.d+a.s).localeCompare(b.d+b.
   ${x.o?`<div class="row">${x.o.map((o,k)=>`<button class="btn ${x.pick===k?'on':''}" data-a="pick" data-k="${k}">${esc(o[0])} ${o[1]/1000}k</button>`).join('')}<button class="btn" data-a="spin">🎲 Bingung? Acak</button></div>`:''}
   <div class="row">${(x.m||[]).filter(m=>/^https?:/.test(m[1])).map(m=>`<a class="btn" target="_blank" rel="noopener" href="${esc(m[1])}">${li(m)} ${esc(m[0])}</a>`).join('')}
   <button class="btn" data-a="photo">📷 Foto</button>
-  <button class="btn" data-a="done">${x.done?'✓ Selesai':'Tandai selesai'}</button><button class="btn" data-a="spend">💸 ${x.act>0?rp(x.act):'Catat'}</button><button class="btn" data-a="edit">Ubah</button></div><div class="row ph" data-id="${x.id||''}"></div></div></article>`}).join('')||'<p class="mut">Belum ada jadwal. Tekan “Tambah jadwal”.</p>';
+  <button class="btn" data-a="done">${x.done?'✓ Selesai':'Tandai selesai'}</button><button class="btn" data-a="spend">💸 ${x.act>0?rp(x.act):'Catat'}</button><button class="btn" data-a="late">⏩ Molor</button><button class="btn" data-a="lock" aria-pressed="${!!x.k}">${x.k?'🔒 Jam terkunci':'🔓 Kunci jam'}</button><button class="btn" data-a="edit">Ubah</button></div><div class="row ph" data-id="${x.id||''}"></div></div></article>`}).join('')||'<p class="mut">Belum ada jadwal. Tekan “Tambah jadwal”.</p>';
  const sum=t.items.reduce((s,x)=>s+ +x.b,0),d=t.items.filter(x=>x.done).length;
  $('total').textContent=rp(sum);$('per').textContent=rp(sum/t.people)+' per orang';$('ppl').textContent=t.people+' orang';
  $('prog').style.width=(d/t.items.length*100||0)+'%';$('progt').textContent=`${d} dari ${t.items.length} agenda selesai`;
  $('range').max=Math.max(0,t.items.length-1);sky();countdown();save();
- document.querySelectorAll('.ph').forEach((el,i)=>el.dataset.id=t.items[i].id);paint();if(token&&!PH[t.id])loadPhotos(t.id)}
+ document.querySelectorAll('.ph').forEach((el,i)=>el.dataset.id=t.items[i].id);paint();if(token&&navigator.onLine&&!PH[t.id])loadPhotos(t.id)}
 const ic=a=>[[/sayonara/i,'👋'],[/es krim/i,'🍦'],[/roti/i,'🥐'],[/makan|sarapan|lupis/i,'🍜'],[/stasiun/i,'🚉'],[/bensin|motor/i,'🛵'],[/hotel|check/i,'🏨'],[/bangun/i,'⏰'],[/istirahat|tidur/i,'😴'],[/main/i,'🎮'],[/otw/i,'🛵']].find(r=>r[0].test(a))?.[1]||'📍';
 const GR=['#3d2f8f,#e8704f','#0f5e78,#56b89a','#7a2e6e,#f09a6a','#1f3f8f,#7cb4ec'];
 function wall(){$('grid').innerHTML=S.trips.map((t,i)=>{const l=[...t.items].sort((a,b)=>(a.d+a.s).localeCompare(b.d+b.s)),f=l[0],n=f?Math.ceil((Date.parse(f.d+'T'+f.s+':00+07:00')-Date.now())/864e5):null,done=l.filter(x=>x.done).length;
@@ -214,10 +214,8 @@ const PH={},pick=Object.assign(document.createElement('input'),{type:'file',acce
 function paint(){const l=PH[T()?.id]||[];document.querySelectorAll('.ph').forEach(el=>el.innerHTML=l.filter(p=>p.item===el.dataset.id).map(p=>`<a href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="Buka foto" style="width:52px;height:52px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 8px #0004;display:grid;place-content:center;background:#8883 center/cover url('${esc(p.thumb)}')">${p.thumb?'':p.video?'🎬':'🖼️'}</a>`).join(''))}
 async function loadPhotos(id){PH[id]=[];try{const r=await api({a:'photos',token,trip:id});if(!r.photos)throw 0;PH[id]=[...r.photos,...PH[id].filter(p=>!r.photos.some(q=>q.id===p.id))];paint()}catch(e){delete PH[id];toast('Foto belum bisa dimuat')}}
 async function shrink(f){const b=await createImageBitmap(f,{imageOrientation:'from-image'}),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82).split(',')[1]}
-pick.onchange=async()=>{const files=[...pick.files],{t,x}=target;pick.value='';let fail=0;
- for(const[n,f]of files.entries()){toast(`Mengunggah foto ${n+1} dari ${files.length}…`);
-  try{const r=await api({a:'upload',token,trip:t.id,name:t.name,item:x.id,label:`${x.d} ${x.s.replace(':','.')} ${x.a}`,data:await shrink(f)});if(!r.photo)throw 0;(PH[t.id]=PH[t.id]||[]).push(r.photo);paint()}catch(e){fail++}}
- toast(fail?fail+' foto gagal diunggah':'Foto tersimpan di Drive')};
+pick.onchange=async()=>{const files=[...pick.files],{t,x}=target;pick.value='';
+ for(const f of files){try{await enqueue({trip:t.id,name:t.name,item:x.id,label:`${x.d} ${x.s.replace(':','.')} ${x.a}`,mime:'image/jpeg',data:await shrink(f)})}catch(e){toast('Foto tidak bisa dibaca')}}};
 function jalan(){const t=T(),d=$('dlg'),i=t.items.findIndex(x=>!x.done),x=t.items[i],n=t.items.slice(i+1).find(y=>!y.done),m=x?.m?.find(v=>/^https?:/.test(v[1]));
  d.innerHTML=x?`<div style="text-align:center"><div style="font-size:72px">${ic(x.a)}</div><div class="mut">${day(x.d)}, ${esc(x.s)}</div><h2>${esc(x.a)}</h2><p class="mut">${esc(x.n)}</p>${m?`<p><a class="btn" target="_blank" rel="noopener" href="${esc(m[1])}">📍 Buka Maps</a></p>`:''}<p><button class="btn on" id="nx">Selesai, lanjut</button> <button class="btn" id="cl">Tutup</button></p><div class="mut">${n?'Berikutnya '+esc(n.s)+': '+esc(n.a):'Ini agenda terakhir'}</div></div>`:'<div style="text-align:center"><div style="font-size:72px">🎉</div><h2>Semua agenda selesai</h2><p><button class="btn" id="cl">Tutup</button></p></div>';
  $('cl').onclick=()=>d.close();if(x)$('nx').onclick=e=>{x.done=true;sel=i;boom(e.target);render();setTimeout(()=>{if(d.open)jalan()},500)};if(!d.open)d.showModal()}
@@ -255,10 +253,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]'),it=e
  if(a==='share')copy(`*${t.name}*\n`+t.items.map((x,n)=>(x.d!==t.items[n-1]?.d?`\n*${day(x.d)}*\n`:'')+`${x.s} ${x.a}${x.o&&x.pick!=null?': '+x.o[x.pick][0]:''}`).join('\n'),'Rundown tersalin, tinggal tempel di chat');
  if(a==='backup'){dialog('<b>Cadangan data</b><label for="j">Salin teks ini untuk menyimpan, atau tempel cadangan lama lalu tekan Simpan.</label><textarea id="j" rows="8"></textarea>',()=>{try{const x=JSON.parse($('j').value);if(!x.trips.every(q=>q.name&&Array.isArray(q.items)))throw 0;S=x;sel=0}catch(err){toast('Format cadangan tidak cocok');return false}});$('j').value=JSON.stringify(S)}
 });
-const Q={cam:['📷','Kamera'],loc:['📡','Lokasi live'],go:['🚀','Mode jalan']};
+const Q={cam:['📷','Kamera'],loc:['📡','Lokasi live'],go:['🚀','Mode jalan'],tix:['🎫','Tiket']};
 let quick='cam',hold,held,stream,rec,video=false,face='environment',watch=null,last=0,poll,pos,locs=[];
 try{quick=Q[localStorage.getItem(KEY+'-quick')]?localStorage.getItem(KEY+'-quick'):'cam'}catch(e){}
-const fb=$('fbtn'),menu=$('fmenu'),run=k=>{menu.hidden=true;stop();k==='cam'?openCam():k==='loc'?openLoc():jalan()};
+const fb=$('fbtn'),menu=$('fmenu'),run=k=>{menu.hidden=true;stop();k==='cam'?openCam():k==='loc'?openLoc():k==='tix'?openTix():jalan()};
 const setQuick=k=>{quick=k;fb.textContent=Q[k][0];menu.hidden=true;try{localStorage.setItem(KEY+'-quick',k)}catch(e){}};setQuick(quick);
 menu.innerHTML=Object.entries(Q).map(([k,v])=>`<button class="btn" data-q="${k}">${v[0]} ${v[1]}</button>`).join('');
 const under=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-q]');
@@ -278,9 +276,8 @@ function openCam(){const t=T(),now=Date.now(),at=x=>Date.parse(`${x.d}T${x.s}:00
  let i=t.items.reduce((r,x,k)=>at(x)<=now?k:r,-1);if(i<0||now-at(t.items[i])>432e5)i=Math.max(0,t.items.findIndex(x=>!x.done));
  $('cag').innerHTML=t.items.map((x,k)=>`<option value="${k}">${esc(x.s+' '+x.a)}</option>`).join('');$('cag').value=i;$('cam').showModal();live()}
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
-async function send(data,mime,t,x){if(!x)return say('Tambahkan jadwal dulu.');say('Mengunggah…');
- try{const r=await api({a:'upload',token,trip:t.id,name:t.name,item:x.id,label:`${x.d} ${x.s.replace(':','.')} ${x.a}`,mime,data});if(!r.photo)throw 0;(PH[t.id]=PH[t.id]||[]).push(r.photo);paint();say('✓ Tersimpan di Drive')}
- catch(e){$('cmsg').innerHTML=`Gagal mengunggah. <a download="ignivans.${mime.split('/')[1]}" href="data:${mime};base64,${data}">Simpan ke HP</a>`}}
+async function send(data,mime,t,x){if(!x)return say('Tambahkan jadwal dulu.');
+ await enqueue({trip:t.id,name:t.name,item:x.id,label:`${x.d} ${x.s.replace(':','.')} ${x.a}`,mime,data});say('✓ Masuk antrean, dikirim otomatis')}
 $('cshot').onclick=async()=>{if(!stream)return;const t=T(),x=t.items[$('cag').value];
  if(rec?.state==='recording')return rec.stop();
  if(!video){const v=$('cv'),c=document.createElement('canvas'),k=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));c.width=v.videoWidth*k;c.height=v.videoHeight*k;c.getContext('2d').drawImage(v,0,0,c.width,c.height);return send(c.toDataURL('image/jpeg',.82).split(',')[1],'image/jpeg',t,x)}
@@ -301,6 +298,30 @@ function openLoc(){const d=$('dlg'),label=()=>watch===null?'📡 Mulai berbagi':
  d.innerHTML=`<b>Lokasi live</b><p class="mut">Terkirim selama aplikasi ini terbuka di layar.</p><p id="err"></p><div id="locs"></div><div class="row"><button class="btn on" id="sh">${label()}</button><button class="btn" id="cl">Tutup</button></div>`;
  d.showModal();list();ping();$('cl').onclick=()=>d.close();$('sh').onclick=()=>{share(watch===null);$('sh').textContent=label()}}
 setInterval(()=>{if(document.hidden)return;if(pos){last=Date.now();ping(pos)}else if($('locs')&&$('dlg').open)ping()},20000);
+const idb=new Promise((ok,no)=>{const r=indexedDB.open('ignivans',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=no});
+const db=async(mode,fn)=>{const d=await idb;return new Promise((ok,no)=>{const tx=d.transaction('q',mode),r=fn(tx.objectStore('q'));tx.oncomplete=()=>ok(r.result);tx.onerror=tx.onabort=no})};
+let sending=false;
+const badge=async()=>{const n=await db('readonly',q=>q.count());$('queue').textContent=n?`⏳ ${n} foto/video menunggu dikirim`:''};
+async function upload(j){const r=await api({a:'upload',token,...j});if(!r.photo)return false;(PH[j.trip]=PH[j.trip]||[]).push(r.photo);paint();return true}
+async function enqueue(j){try{await db('readwrite',q=>q.add(j))}catch(e){if(!await upload(j).catch(()=>false))toast('Gagal, coba lagi');return}await badge();flush()}
+async function flush(){if(sending||!token||!navigator.onLine)return;sending=true;
+ try{for(const k of await db('readonly',q=>q.getAllKeys())){const j=await db('readonly',q=>q.get(k));if(await upload(j))await db('readwrite',q=>q.delete(k));await badge()}}
+ catch(e){}finally{sending=false;badge().catch(()=>{})}}
+addEventListener('online',flush);setInterval(flush,30000);flush();
+// geser jadwal
+function late(i){const t=T(),x=t.items[i];dialog(`<b>Geser mulai dari “${esc(x.a)}”</b><p class="mut">Agenda setelahnya di hari yang sama ikut mundur. Yang terkunci atau selesai tidak digeser.</p><label for="mnt">Mundur</label><select id="mnt"><option value="15">15 menit</option><option value="30">30 menit</option><option value="60">1 jam</option><option value="-15">Maju 15 menit</option></select>`,()=>{
+ const n=+$('mnt').value,list=t.items.slice(i).filter(y=>y.d===x.d&&!y.k&&!y.done),mn=h=>+h.slice(0,2)*60+ +h.slice(3,5)+n,hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+ if(list.some(y=>[y.s,y.e].some(h=>h&&(mn(h)<0||mn(h)>1439)))){toast('Melewati tengah malam, ubah manual');return false}
+ list.forEach(y=>{y.s=hm(mn(y.s));if(y.e)y.e=hm(mn(y.e))})})}
+function openTix(){const d=$('dlg'),l=T().items.flatMap(x=>(x.m||[]).filter(m=>li(m)==='🎫'&&/^https?:/.test(m[1])).map(m=>`<p><a class="btn" target="_blank" rel="noopener" href="${esc(m[1])}">🎫 ${esc(m[0])}</a> <span class="mut">${esc(x.a)}</span></p>`));
+ d.innerHTML='<b>Tiket dan booking</b>'+(l.join('')||'<p class="mut">Belum ada. Tekan “Ubah” di kegiatan, lalu tambahkan “Tiket kereta | https://…”.</p>')+'<div class="row"><button class="btn" id="cl">Tutup</button></div>';$('cl').onclick=()=>d.close();d.showModal()}
+function checklist(){const t=T(),d=$('dlg'),c=t.chk||{items:['Tiket','KTP','Charger','Powerbank','Uang tunai'],done:{}},who=crew(t);
+ d.innerHTML='<b>Checklist persiapan</b>'+c.items.map((v,i)=>`<p><b>${esc(v)}</b><br>${who.map((n,k)=>`<label style="display:inline-block;margin-right:14px"><input type="checkbox" style="width:auto" data-c="${i}|${k}" ${c.done[i+'|'+k]?'checked':''}> ${esc(n)}</label>`).join('')}</p>`).join('')+'<label for="ci">Barang baru</label><input id="ci"><div class="row"><button class="btn on" id="ca">Tambah</button><button class="btn" id="cl">Tutup</button></div>';
+ const keep=()=>{t.chk=c;save()};d.querySelectorAll('[data-c]').forEach(el=>el.onchange=()=>{c.done[el.dataset.c]=el.checked?1:0;keep()});
+ $('ca').onclick=()=>{const v=$('ci').value.trim();if(v){c.items.push(v);keep();checklist()}};$('cl').onclick=()=>d.close();if(!d.open)d.showModal()}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,i=+el.closest('.it')?.dataset.i;
+ if(a==='late')late(i);if(a==='lock'){T().items[i].k=!T().items[i].k;render()}if(a==='check')checklist()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 $('dlg').addEventListener('close',()=>setTimeout(sync,300));
 $('logout').onclick=async()=>{try{await api({a:'logout',token})}catch(e){}out()};
 $('gmsg').textContent=sessionStorage.getItem('msg')||'';
