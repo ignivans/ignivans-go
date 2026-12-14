@@ -231,13 +231,14 @@ function dialog(html,ok){const d=$('dlg');d.innerHTML=html+'<p id="err" role="al
  $('no').onclick=()=>d.close();$('ok').onclick=()=>{if(ok()!==false){d.close();render()}};d.showModal()}
 const field=(id,l,v='',type='text')=>`<label for="${id}">${l}</label><input id="${id}" type="${type}" value="${esc(v)}">`;
 function edit(i){const x=i==null?{d:T().items.at(-1)?.d||'2026-12-25',s:'',e:'',a:'',n:'',b:0,m:[]}:T().items[i];
- dialog(field('d','Tanggal',x.d,'date')+field('s','Mulai',x.s,'time')+field('e','Selesai',x.e,'time')+field('a','Kegiatan',x.a)+field('n','Keterangan',x.n)+field('b','Budget (Rp)',x.b,'number')+'<label for="u">Link (satu per baris: Nama | https://...)</label><textarea id="u" rows="4">'+esc((x.m||[]).map(v=>v.join(' | ')).join('\n'))+'</textarea>'+(i!=null?'<div class="row"><button class="btn" id="del">Hapus jadwal</button></div>':''),()=>{
+ dialog(field('d','Tanggal',x.d,'date')+field('s','Mulai',x.s,'time')+field('e','Selesai',x.e,'time')+field('a','Kegiatan',x.a)+field('n','Keterangan',x.n)+field('b','Budget (Rp)',x.b,'number')+'<label for="u">Link (satu per baris: Nama | https://...)</label><textarea id="u" rows="4">'+esc((x.m||[]).map(v=>v.join(' | ')).join('\n'))+'</textarea><button class="btn" type="button" id="ud">📎 Unggah dokumen</button>'+(i!=null?'<div class="row"><button class="btn" id="del">Hapus jadwal</button></div>':''),()=>{
   if(!$('a').value.trim()||!$('s').value||!$('d').value){toast('Isi tanggal, jam mulai, dan kegiatan');return false}
   if($('e').value&&$('e').value<=$('s').value){toast('Jam selesai harus setelah jam mulai');return false}
   const m=$('u').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const k=l.lastIndexOf('|'),url=l.slice(k+1).trim();return[(k>0&&l.slice(0,k).trim())||(/maps/i.test(url)?'Maps':'Link'),url]});
   if(m.some(v=>!/^https?:\/\//.test(v[1]))){toast('Setiap link harus diawali http:// atau https://');return false}
   const y={...x,d:$('d').value,s:$('s').value,e:$('e').value,a:$('a').value.trim(),n:$('n').value,b:+$('b').value||0,m};
   if(i==null)T().items.push(y);else T().items[i]=y});
+ docButton();
  const del=$('del');if(del)del.onclick=()=>{if(del.dataset.y){T().items.splice(i,1);$('dlg').close();render()}else{del.dataset.y=1;del.textContent='Tekan lagi untuk hapus'}}}
 const copy=(s,m)=>navigator.clipboard.writeText(s).then(()=>toast(m),()=>toast('Gagal menyalin'));
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]'),it=e.target.closest('.it'),i=it?+it.dataset.i:null;
@@ -322,6 +323,17 @@ function checklist(){const t=T(),d=$('dlg'),c=t.chk||{items:['Tiket','KTP','Char
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,i=+el.closest('.it')?.dataset.i;
  if(a==='late')late(i);if(a==='lock'){T().items[i].k=!T().items[i].k;render()}if(a==='check')checklist()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+function docButton(){const u=$('u'),b=$('ud'),t=T(),f=Object.assign(document.createElement('input'),{type:'file',accept:'application/pdf,image/*'});
+ b.onclick=()=>f.click();
+ f.onchange=async()=>{const file=f.files[0];f.value='';if(!file)return;
+  if(file.size>10e6)return toast('Ukuran dokumen maksimal 10 MB');
+  b.disabled=true;b.textContent='Mengunggah…';toast('');
+  try{const r=await api({a:'doc',token,trip:t.id,name:t.name,file:file.name,mime:file.type,data:await b64(file)});if(!r.url)throw 0;
+   u.value=/\/uploaddoc\//i.test(u.value)?u.value.replace(/\/uploaddoc\//i,()=>r.url):(u.value.trim()?u.value.trim()+'\n':'')+'Tiket | '+r.url;
+   toast('Dokumen terunggah. Tekan Simpan.')}
+  catch(e){toast('Gagal mengunggah dokumen. Cek koneksi lalu coba lagi.')}
+  b.disabled=false;b.textContent='📎 Unggah dokumen'};
+ u.oninput=()=>{const m=u.value.match(/^(.*?)\|?\s*\/uploaddoc\//im);b.textContent=m?'📎 Pilih dokumen untuk '+(m[1].trim()||'Tiket'):'📎 Unggah dokumen'}}
 $('dlg').addEventListener('close',()=>setTimeout(sync,300));
 $('logout').onclick=async()=>{try{await api({a:'logout',token})}catch(e){}out()};
 $('gmsg').textContent=sessionStorage.getItem('msg')||'';
